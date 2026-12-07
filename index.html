@@ -63,6 +63,7 @@ body.focus .nonessential{display:none}
 body.focus .btn.p{min-height:3.4rem}
 body.hc .btn,body.hc .card,body.hc .kv,body.hc .list li,body.hc .note{border:3px solid #1F2933}body.hc .btn.p{border-color:#0F6B7A}
 pre{white-space:pre-wrap;font-size:.7rem;background:var(--soft);padding:8px;border-radius:8px;max-height:9rem;overflow:auto}
+.chips{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.chips button{min-height:2.8rem;border:2px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font:500 1rem Tajawal,sans-serif;cursor:pointer;padding:0 6px}.chips button[aria-pressed=true]{border:4px solid var(--primary);font-weight:700;background:var(--soft)}
 </style>
 </head>
 <body>
@@ -82,7 +83,7 @@ const SIZES = { normal: 20, large: 24, huge: 28 };
 const S = { lang:'en', role:'patient', patient:'Abdullah Ahmed', fphone:'', fcode:'', fphoneErr:'', fcodeErr:'',
   appts:[{ svc:'Blood test', app:'Sehhaty', date:'Sun 6 Dec, 9:00 AM', st:'ok', chk:false }],
   notes:[{ t:'Appointment reminder', d:'Blood test, Sun 6 Dec, 9:00 AM', read:false }, { t:'Message from the clinic', d:'You have a new message.', read:false, msg:true }],
-  screen:'welcome', hist:[], size:'normal', voice:false, name:'', id:'', service:'Clinic visit', app:'Sehhaty',
+  screen:'welcome', hist:[], size:'normal', voice:false, name:'', id:'', service:'Clinic visit', app:'Sehhaty', dayI:-1, timeI:-1,
   msg:SAMPLE, simple:'', showOrig:false, fam:false, phone:'', errs:0, screenErrs:0, hes:0, hesHere:false,
   focus:false, contrast:false, autoHC:false, noAuto:false, tip:'', nameErr:'', idErr:'', msgErr:'', saved:false, moved:false };
 const LOG = (() => { try { return JSON.parse(localStorage.getItem('maeenLog')) || []; } catch (_) { return []; } })();
@@ -166,7 +167,7 @@ const VIEWS = {
   service: () => ({ title:'Select Service', body:`<h2>Choose a service</h2>
     ${seg([['Clinic visit','Clinic visit'],['Blood test','Blood test']], S.service, 'svc')}<div style="height:8px"></div>${seg([['Vaccination','Vaccination']], S.service, 'svc')}
     <label>Medical app to use</label>${seg([['Sehhaty','Sehhaty'],['Tawakkalna','Tawakkalna']], S.app, 'app')}`,
-    acts:[['Next','p','go:instr'],['Back','s','back']] }),
+    acts:[['Next','p','go:date'],['Back','s','back']] }),
   instr: () => ({ title:'Instructions', body:`<h2>Before you start</h2><p class="nonessential">This takes about 5 minutes. Please have these ready:</p>
     <ul class="list"><li>✓ Your full name</li><li>✓ Your National ID</li></ul><div class="note nonessential"><b>ℹ</b> 2 small steps, then you review everything.</div>`,
     acts:[['Start','p','go:name'],['Back','s','back']] }),
@@ -177,10 +178,10 @@ const VIEWS = {
     ${S.screenErrs >= CFG.errorLimit ? `<p class="small" id="cnt" aria-live="polite">${S.id.length} of 10 digits</p>` : ''}`,
     acts:[['Next','p','nextId'],['Back','s','back']].concat(S.screenErrs >= CFG.errorLimit ? [['Ask a family member','h','family']] : []) }),
   review: () => ({ title:'Review', body:`<h2>Check your details</h2><p>Is everything correct?</p><div class="kv">
-    <div><small>Full name</small>${esc(S.name)}</div><div><small>National ID</small>${S.role === 'family' ? 'Kept private by the patient' : esc(S.id)}</div><div><small>Service</small>${S.service}</div><div><small>Medical app</small>${S.app}</div></div>`,
+    <div><small>Full name</small>${esc(S.name)}</div><div><small>National ID</small>${S.role === 'family' ? 'Kept private by the patient' : esc(S.id)}</div><div><small>Service</small>${S.service}</div><div><small>Date and time</small>${whenLabel(S.lang)}</div><div><small>Medical app</small>${S.app}</div></div>`,
     acts:[['Confirm','p','confirm'],['Change my details','s','go:name']] }),
   done: () => ({ title:'Almost done', body:`<div class="big" style="background:var(--ok)" aria-hidden="true">✓</div><h2 id="ttl" tabindex="-1" style="text-align:center">You are ready!</h2>
-    <p style="text-align:center">Maeen will now open ${S.app} so you can choose a time and finish your booking.</p>`, acts:[['Open ' + S.app,'p','open'],['Back to Home','s','nav:home']] }),
+    <p style="text-align:center">Maeen will now open ${S.app} so you can confirm your chosen time and finish your booking.</p>`, acts:[['Open ' + S.app,'p','open'],['Back to Home','s','nav:home']] }),
   fail: () => ({ title:'Almost done', body:`<div class="big" style="background:var(--err)" aria-hidden="true">!</div><h2 id="ttl" tabindex="-1" style="text-align:center">We could not open ${S.app}</h2>
     <p style="text-align:center" role="alert">Please check your internet connection and try again. Your details are saved.</p>`, acts:[['Try again','p','open'],['Back to Home','s','nav:home']] }),
   msg: () => ({ title:'Your Message', body:`<h2>Message from the clinic</h2>
@@ -244,6 +245,18 @@ function applyLang() {
   $('#app').querySelectorAll('[aria-label],[placeholder]').forEach(e => ['aria-label', 'placeholder'].forEach(a => { if (e.hasAttribute(a)) e.setAttribute(a, trAr(e.getAttribute(a))); }));
 }
 
+/* ===== Date and time step (between service and instructions) ===== */
+const DAYS = () => Array.from({ length:7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i + 1); return d; });
+const TIMES = [['9:00 AM','9:00 ص'],['11:00 AM','11:00 ص'],['1:00 PM','1:00 م'],['4:00 PM','4:00 م']];
+const dayLabel = (d, lang) => d.toLocaleDateString(lang === 'ar' ? 'ar-SA-u-ca-gregory' : 'en-GB', { weekday:'short', day:'numeric', month:'short' });
+const whenLabel = lang => (S.dayI < 0 || S.timeI < 0) ? '' : dayLabel(DAYS()[S.dayI], lang) + ', ' + TIMES[S.timeI][lang === 'ar' ? 1 : 0];
+VIEWS.date = () => { const miss = S.dayI < 0 || S.timeI < 0; return { title:'Date and Time', body:`<h2>Choose a day</h2>
+  <div class="chips" role="group" aria-label="Day">${DAYS().map((d, i) => `<button aria-pressed="${S.dayI === i}" data-act="day:${i}">${S.dayI === i ? '✓ ' : ''}${dayLabel(d, S.lang)}</button>`).join('')}</div>
+  <h2 style="margin-top:1rem">Choose a time</h2><div class="chips" role="group" aria-label="Time">${TIMES.map((t, i) => `<button aria-pressed="${S.timeI === i}" data-act="slot:${i}">${S.timeI === i ? '✓ ' : ''}${t[S.lang === 'ar' ? 1 : 0]}</button>`).join('')}</div>
+  ${miss ? '<p class="small">Choose a day and a time to continue.</p>' : ''}`, acts:[['Next','p','go:instr', miss],['Back','s','back']] }; };
+HELP.date = 'Pick a day, then a time, then press Next.';
+Object.assign(AR, {'Date and Time':'التاريخ والوقت','Choose a day':'اختر اليوم','Choose a time':'اختر الوقت','Date and time':'التاريخ والوقت','Choose a day and a time to continue.':'اختر اليوم والوقت للمتابعة.','Pick a day, then a time, then press Next.':'اختر اليوم ثم الوقت ثم اضغط التالي.'});
+
 /* ===== Voice: reads the WHOLE page (title, all text, then the button names) ===== */
 AR['Read this page'] = 'قراءة الصفحة';
 function speak(txt) {
@@ -270,7 +283,7 @@ const ACT = {
   home: () => nav(homeScreen()), readpage: () => speak(pageText()),
   book: () => { if (S.role === 'family' && !S.name) S.name = S.patient; go('service'); }, msg: () => go('msg'), notes: () => go('notes'), appts: () => go('appts'),
   flog: () => { if (!/^\d{10}$/.test(S.fphone)) return fail('fphone', 'The phone must be 10 digits.'); if (!/^\d{4}$/.test(S.fcode)) return fail('fcode', 'The code must be 4 digits.'); if (S.fcode !== '1234') return fail('fcode', 'This code does not match the patient.'); S.role = 'family'; log('family_login', 'ok'); nav('fhome'); },
-  confirm: () => { S.appts.push({ svc:S.service, app:S.app, date:'Waiting for a time in ' + S.app, st:'wait', chk:false }); S.notes.unshift({ t:'Booking request', d:S.service + ' · ' + S.app, read:false }); log('booking_saved', S.role); go(S.role === 'family' ? 'fdone' : 'done'); }, family: () => go('family'), help: () => go('help'),
+  confirm: () => { S.appts.push({ svc:S.service, app:S.app, date:whenLabel('en'), st:'wait', chk:false }); S.notes.unshift({ t:'Booking request', d:S.service + ' · ' + whenLabel('en'), read:false }); log('booking_saved', S.role); S.dayI = S.timeI = -1; go(S.role === 'family' ? 'fdone' : 'done'); }, family: () => go('family'), help: () => go('help'),
   nextName: () => { S.name = S.name.trim(); S.name ? go(S.role === 'family' ? 'review' : 'id') : fail('name', 'Please type your full name.'); },
   nextId: () => /^\d{10}$/.test(S.id) ? go('review') : fail('id', 'The ID must be 10 digits.'),
   explain: () => { if (!S.msg.trim()) return fail('msg', 'We could not explain this message.'); S.simple = (S.lang === 'ar' && S.msg === SAMPLE) ? 'تم حجز موعدك (رقم 48213). لا تأكل ولا تشرب لمدة 8 ساعات قبل فحص الدم. فضلاً أحضر هويتك.' : simplify(S.msg); S.showOrig = false; log('ai_explain', 'ok'); go('simple'); },
@@ -313,7 +326,7 @@ document.addEventListener('click', e => {
   if (a === 'nav') nav(p === 'home' ? homeScreen() : p); else if (a === 'go') go(p);
   else if (a === 'r') { S.role = p; if (p === 'family') go('flogin'); else nav('home'); }
   else if (a === 'chk') { S.appts[+p].chk = !S.appts[+p].chk; render(); } else if (a === 'read') { S.notes[+p].read = true; render(); }
-  else if (a === 'svc') { S.service = p; render(); } else if (a === 'app') { S.app = p; render(); }
+  else if (a === 'svc') { S.service = p; render(); } else if (a === 'day') { S.dayI = +p; render(); } else if (a === 'slot') { S.timeI = +p; render(); } else if (a === 'app') { S.app = p; render(); }
   else if (a === 'size') { S.size = p; S.saved = false; render(); } else if (a === 'lang') { S.lang = p; S.simple = ''; render(); } else if (ACT[a]) ACT[a]();
 });
 document.addEventListener('input', e => {
