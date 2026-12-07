@@ -79,7 +79,10 @@ const CFG = {
 };
 const SAMPLE = 'Appt #48213 CONFIRMED. Patient must be NPO 8 hrs prior to venipuncture. Bring valid national ID.';
 const SIZES = { normal: 20, large: 24, huge: 28 };
-const S = { lang:'en', screen:'welcome', hist:[], size:'normal', voice:false, name:'', id:'', service:'Clinic visit', app:'Sehhaty',
+const S = { lang:'en', role:'patient', patient:'Abdullah Ahmed', fphone:'', fcode:'', fphoneErr:'', fcodeErr:'',
+  appts:[{ svc:'Blood test', app:'Sehhaty', date:'Sun 6 Dec, 9:00 AM', st:'ok', chk:false }],
+  notes:[{ t:'Appointment reminder', d:'Blood test, Sun 6 Dec, 9:00 AM', read:false }, { t:'Message from the clinic', d:'You have a new message.', read:false, msg:true }],
+  screen:'welcome', hist:[], size:'normal', voice:false, name:'', id:'', service:'Clinic visit', app:'Sehhaty',
   msg:SAMPLE, simple:'', showOrig:false, fam:false, phone:'', errs:0, screenErrs:0, hes:0, hesHere:false,
   focus:false, contrast:false, autoHC:false, noAuto:false, tip:'', nameErr:'', idErr:'', msgErr:'', saved:false, moved:false };
 const LOG = (() => { try { return JSON.parse(localStorage.getItem('maeenLog')) || []; } catch (_) { return []; } })();
@@ -127,7 +130,7 @@ function fail(field, msg) {   // Error sensing + dynamic error adaptation
   if (S.screenErrs >= CFG.errorLimit) {
     S.focus = true;
     S.tip = field === 'id' ? 'Tip: your National ID is the 10 numbers on your ID card. Type numbers only, no spaces.'
-          : field === 'name' ? 'Tip: type your first and last name, like on your ID card.' : 'Tip: paste or type the message you received.';
+          : field === 'name' ? 'Tip: type your first and last name, like on your ID card.' : field === 'msg' ? 'Tip: paste or type the message you received.' : 'Tip: check the numbers and try again.';
     log('ui_simplified', 'after ' + S.screenErrs + ' errors on ' + S.screen);
   }
   adapt(); render(); say(msg); const el = $('#f_' + field); if (el) el.focus();
@@ -156,10 +159,10 @@ const field = (id, label, val, err, extra='') => `<label for="f_${id}">${label}<
 
 const VIEWS = {
   welcome: () => ({ nohead:1, nonav:1, body:`<div class="big" style="background:var(--primary)" aria-hidden="true">👥</div>
-    <h2 id="ttl" tabindex="-1" style="text-align:center">Welcome to Maeen</h2><p style="text-align:center">Your guide to easy medical services. We will go one step at a time.</p>`, acts:[['Start','p','nav:home']] }),
+    <h2 id="ttl" tabindex="-1" style="text-align:center">Welcome to Maeen</h2><p style="text-align:center">Your guide to easy medical services. We will go one step at a time.</p>`, acts:[['Start','p','nav:role']] }),
   home: () => ({ title:'Maeen', body:`<h2>What do you need today?</h2>
-    ${card('📅','Book Appointment','Find a clinic and choose a time','book')}${card('💬','Understand a Message','Get a simple explanation','msg')}
-    ${card('👪','Family Support','Ask a trusted person to help','family')}${card('❓','Help','Guidance and contact options','help')}` }),
+    ${card('📅','Book Appointment','Find a clinic and choose a time','book')}${card('🔔','Notifications','Messages, reminders and updates','notes')}
+    ${card('👪','Family Support','Ask a trusted person to help','family')}${card('❓','Help','Guidance and contact options','help')}`, acts:[['Switch user','s','nav:role']] }),
   service: () => ({ title:'Select Service', body:`<h2>Choose a service</h2>
     ${seg([['Clinic visit','Clinic visit'],['Blood test','Blood test']], S.service, 'svc')}<div style="height:8px"></div>${seg([['Vaccination','Vaccination']], S.service, 'svc')}
     <label>Medical app to use</label>${seg([['Sehhaty','Sehhaty'],['Tawakkalna','Tawakkalna']], S.app, 'app')}`,
@@ -168,14 +171,14 @@ const VIEWS = {
     <ul class="list"><li>✓ Your full name</li><li>✓ Your National ID</li></ul><div class="note nonessential"><b>ℹ</b> 2 small steps, then you review everything.</div>`,
     acts:[['Start','p','go:name'],['Back','s','back']] }),
   name: () => ({ title:'Book Appointment', step:1, body:`<h2>Step 1 of 2</h2><p class="nonessential">Type your full name as it appears on your ID.</p>
-    ${field('name','Full name',S.name,S.nameErr,'autocomplete="name" placeholder="Type your name"')}`, acts:[['Next','p','nextName'],['Back','s','back']] }),
+    ${field('name',S.role === 'family' ? 'Patient full name' : 'Full name',S.name,S.nameErr,'autocomplete="name" placeholder="Type your name"')}`, acts:[['Next','p','nextName'],['Back','s','back']] }),
   id: () => ({ title:'Book Appointment', step:2, body:`<h2>Step 2 of 2</h2><p class="nonessential">Type your 10-digit National ID.</p>
     ${field('id','National ID',S.id,S.idErr,'inputmode="numeric" autocomplete="off" maxlength="10" placeholder="Type 10 digits"')}
     ${S.screenErrs >= CFG.errorLimit ? `<p class="small" id="cnt" aria-live="polite">${S.id.length} of 10 digits</p>` : ''}`,
-    acts:[['Next','p','nextId'],['Back','s','back']].concat(S.screenErrs >= CFG.errorLimit ? [['Ask a family member','h','nav:family']] : []) }),
+    acts:[['Next','p','nextId'],['Back','s','back']].concat(S.screenErrs >= CFG.errorLimit ? [['Ask a family member','h','family']] : []) }),
   review: () => ({ title:'Review', body:`<h2>Check your details</h2><p>Is everything correct?</p><div class="kv">
-    <div><small>Full name</small>${esc(S.name)}</div><div><small>National ID</small>${esc(S.id)}</div><div><small>Service</small>${S.service}</div><div><small>Medical app</small>${S.app}</div></div>`,
-    acts:[['Confirm','p','go:done'],['Change my details','s','go:name']] }),
+    <div><small>Full name</small>${esc(S.name)}</div><div><small>National ID</small>${S.role === 'family' ? 'Kept private by the patient' : esc(S.id)}</div><div><small>Service</small>${S.service}</div><div><small>Medical app</small>${S.app}</div></div>`,
+    acts:[['Confirm','p','confirm'],['Change my details','s','go:name']] }),
   done: () => ({ title:'Almost done', body:`<div class="big" style="background:var(--ok)" aria-hidden="true">✓</div><h2 id="ttl" tabindex="-1" style="text-align:center">You are ready!</h2>
     <p style="text-align:center">Maeen will now open ${S.app} so you can choose a time and finish your booking.</p>`, acts:[['Open ' + S.app,'p','open'],['Back to Home','s','nav:home']] }),
   fail: () => ({ title:'Almost done', body:`<div class="big" style="background:var(--err)" aria-hidden="true">!</div><h2 id="ttl" tabindex="-1" style="text-align:center">We could not open ${S.app}</h2>
@@ -183,7 +186,7 @@ const VIEWS = {
   msg: () => ({ title:'Your Message', body:`<h2>Message from the clinic</h2>
     <label for="f_msg">Message (you can paste your own)</label><textarea class="in" id="f_msg" data-in="msg" ${S.msgErr?'aria-invalid="true" aria-describedby="e_msg"':''}>${esc(S.msg)}</textarea>
     ${S.msgErr?`<div class="err" id="e_msg" role="alert">⚠ ${S.msgErr}</div><p>Check your connection, try again, or ask a family member.</p>`:''}`,
-    acts:[['Explain in simple words','p','explain'],['Back','s','back']].concat(S.msgErr ? [['Ask a family member','h','nav:family']] : []) }),
+    acts:[['Explain in simple words','p','explain'],['Back','s','back']].concat(S.msgErr ? [['Ask a family member','h','family']] : []) }),
   simple: () => ({ title:'In Simple Words', body:`<h2>What this means</h2><div class="note"><b>ℹ Simplified by Maeen</b>
     ${S.simple.split(/(?<=\.)\s+/).map(x => `<p>${esc(x)}</p>`).join('')}</div>
     <p class="small">Maeen explains messages in simple words. It is not medical advice. If you are not sure, call your clinic.</p>
@@ -193,12 +196,23 @@ const VIEWS = {
     ${sw('fam','Allow a family member to help',S.fam)}${field('phone','Family member phone',S.phone,'','inputmode="tel" maxlength="10" placeholder="10 digits"')}
     <div class="note"><b>What they can see</b><p>✓ Your booking steps</p><p>✗ Your National ID</p></div><p class="small">You can stop sharing at any time.</p>`,
     acts:[['Invite','p','invite',!ok],['Not now','s','nav:home']] }; },
+  role: () => ({ nohead:1, nonav:1, body:`<h2 id="ttl" tabindex="-1">Who is using Maeen?</h2>${card('🧓','I am the patient','Use Maeen for my own care','r:patient')}${card('👪','I am a family member','Help a person I care for','r:family')}`, acts:[['Back','s','back']] }),
+  flogin: () => ({ title:'Family Login', body:`<h2>Family Login</h2><p>Enter your phone number and the 4-digit code the patient shared with you.</p>
+    ${field('fphone','Your phone number',S.fphone,S.fphoneErr,'inputmode="tel" maxlength="10" placeholder="Type 10 digits"')}
+    ${field('fcode','Patient code',S.fcode,S.fcodeErr,'inputmode="numeric" maxlength="4" placeholder="4 digits"')}<p class="small">Demo code: 1234</p>`,
+    acts:[['Log in','p','flog'],['Back','s','back']] }),
+  fhome: () => ({ title:'Family Helper', body:`<div class="note"><b>✓ Helping: ${esc(S.patient)}</b></div>
+    ${card('📅','Book for the patient','Find a clinic and choose a time','book')}${card('🗓','Appointments','Check and confirm appointments','appts')}${card('🔔','Notifications','Messages, reminders and updates','notes')}${card('❓','Help','Guidance and contact options','help')}`,
+    acts:[['Switch user','s','nav:role']] }),
+  fdone: () => ({ title:'Request saved', body:`<div class="big" style="background:var(--ok)" aria-hidden="true">✓</div><h2 id="ttl" tabindex="-1" style="text-align:center">Request saved</h2><p style="text-align:center">Your booking request is saved. The patient will get a notification and finish the booking in the medical app.</p>`, acts:[['Appointments','p','appts'],['Back to Home','s','nav:home']] }),
+  appts: () => ({ title:'Appointments', body:`<h2>Appointments</h2><ul class="list">${S.appts.map((a, i) => `<li><b>${a.svc}</b><br><span class="small">${a.app}</span> <span class="small">${a.date}</span><br><span>${a.st === 'ok' ? '✓ Confirmed' : '⚠ Pending'}</span>${a.chk ? '<span> ✓ Checked by family</span>' : ''}${S.role === 'family' ? `<button class="btn s" style="margin-top:8px" data-act="chk:${i}">${a.chk ? 'Undo check' : 'Mark as checked'}</button>` : ''}</li>`).join('')}</ul>`, acts:[['Back','s','back']] }),
+  notes: () => ({ title:'Notifications', body:`<h2>Notifications</h2><ul class="list">${S.notes.map((n, i) => `<li><span class="small">${n.read ? '' : '● New'}</span><br><b>${n.t}</b><br><span>${n.d}</span>${n.msg ? '<button class="btn s" style="margin-top:8px" data-act="msg">Understand this message</button>' : ''}${n.read ? '' : `<button class="btn s" style="margin-top:8px" data-act="read:${i}">Mark as read</button>`}</li>`).join('')}</ul>`, acts:[['See appointments','p','appts'],['Back','s','back']] }),
   help: () => ({ title:'Help', body:`<h2>How can we help?</h2><p>Choose what you need.</p>
     <div style="display:grid;gap:12px"><button class="btn s" data-act="go:instr">Read the steps again</button><button class="btn s" data-act="msg">Understand a message</button>
     <button class="btn h" data-act="family">Ask a family member</button><a class="btn s" style="display:grid;place-items:center;text-decoration:none" href="tel:937">Call 937 (Ministry of Health)</a></div>`,
     acts:[['Back to Home','p','nav:home']] }),
   settings: () => ({ title:'Settings', body:`<h2>Make Maeen easier to read</h2><label>Text size</label>${seg([['normal','Normal'],['large','Large'],['huge','Huge']], S.size, 'size')}
-    <p class="note">This sentence shows your text size now.</p><label>Language</label>${seg([['en','English'],['ar','العربية']], S.lang, 'lang')}${sw('voice','Voice explanation',S.voice)}${sw('hc','High contrast',S.contrast)}
+    <p class="note">This sentence shows your text size now.</p><label>Language</label>${seg([['en','English'],['ar','العربية']], S.lang, 'lang')}${sw('voice','Voice explanation',S.voice)}${sw('hc','High contrast',S.contrast)}<button class="btn s" data-act="nav:role" style="margin:8px 0">Switch user</button>
     ${S.saved ? '<p class="err" style="color:var(--ok)" role="status">✓ Saved</p>' : ''}
     <details><summary>Adaptive UX monitor (for evaluation)</summary><p class="small">Errors: ${S.errs} · Hesitations: ${S.hes} · Contrast: ${S.contrast ? (S.autoHC ? 'auto-on' : 'on') : 'off'} · Simplified UI: ${S.focus ? 'yes' : 'no'}</p>
     <pre>${esc(LOG.slice(-6).map(e => e.t.slice(11,19) + ' ' + e.screen + ' ' + e.type + ' ' + e.detail).join('\n') || 'No friction events yet.')}</pre>
@@ -211,6 +225,9 @@ const AR = {'Welcome to Maeen':'مرحباً بك في معين','Your guide to 
 const ARP = [[/^Open (\S+)$/, m => 'افتح ' + (AR[m[1]] || m[1])], [/^We could not open (\S+)$/, m => 'تعذّر فتح ' + (AR[m[1]] || m[1])],
   [/^Maeen will now open (\S+) so you can.*$/, m => 'سيفتح معين تطبيق ' + (AR[m[1]] || m[1]) + ' الآن لتختار موعداً وتكمل حجزك.'], [/^(\d+) of 10 digits$/, m => m[1] + ' من 10 أرقام'],
   [/^Step (\d) of 2$/, m => 'الخطوة ' + m[1] + ' من 2'], [/^Step (\d) of 2$/, m => 'الخطوة ' + m[1] + ' من 2']];
+function homeScreen() { return S.role === 'family' ? 'fhome' : 'home'; }
+Object.assign(AR, {'Who is using Maeen?':'من يستخدم معين؟','I am the patient':'أنا المريض','Use Maeen for my own care':'أستخدم معين لنفسي','I am a family member':'أنا أحد أفراد العائلة','Help a person I care for':'أساعد شخصاً أعتني به','Family Login':'دخول أفراد العائلة','Enter your phone number and the 4-digit code the patient shared with you.':'أدخل رقم جوالك والرمز المكوّن من 4 أرقام الذي شاركه المريض معك.','Your phone number':'رقم جوالك','Patient code':'رمز المريض','4 digits':'4 أرقام','Log in':'تسجيل الدخول','Demo code: 1234':'رمز تجريبي: 1234','Family Helper':'مساعد العائلة','Book for the patient':'حجز موعد للمريض','Appointments':'المواعيد','Check and confirm appointments':'راجع المواعيد وتأكد منها','Notifications':'التنبيهات','Messages, reminders and updates':'رسائل وتذكيرات وتحديثات','Switch user':'تغيير المستخدم','Patient full name':'الاسم الكامل للمريض','Kept private by the patient':'يحتفظ به المريض بخصوصية','Request saved':'تم حفظ الطلب','Your booking request is saved. The patient will get a notification and finish the booking in the medical app.':'تم حفظ طلب الحجز. سيصل المريض تنبيه ليكمل الحجز في التطبيق الطبي.','See appointments':'عرض المواعيد','Confirmed':'مؤكد','Pending':'بانتظار التأكيد','Checked by family':'راجعته العائلة','Mark as checked':'تمت المراجعة','Undo check':'إلغاء المراجعة','Appointment reminder':'تذكير بموعد','Blood test, Sun 6 Dec, 9:00 AM':'فحص دم، الأحد 6 ديسمبر، 9:00 ص','Sun 6 Dec, 9:00 AM':'الأحد 6 ديسمبر، 9:00 ص','You have a new message.':'لديك رسالة جديدة.','Understand this message':'افهم هذه الرسالة','Booking request':'طلب حجز','● New':'● جديد','Mark as read':'تمت القراءة','The phone must be 10 digits.':'يجب أن يتكون الجوال من 10 أرقام.','The code must be 4 digits.':'يجب أن يتكون الرمز من 4 أرقام.','This code does not match the patient.':'هذا الرمز لا يطابق رمز المريض.','Tip: check the numbers and try again.':'تلميح: تحقق من الأرقام وحاول مرة أخرى.'});
+ARP.push([/^Helping: (.+)$/, m => 'تساعد: ' + m[1]], [/^Waiting for a time in (\S+)$/, m => 'بانتظار تحديد موعد في ' + (AR[m[1]] || m[1])]);
 function trAr(s) {
   const core = s.trim(); if (!core) return s;
   if (core === '‹') return s.replace('‹', '›');
@@ -227,6 +244,18 @@ function applyLang() {
   $('#app').querySelectorAll('[aria-label],[placeholder]').forEach(e => ['aria-label', 'placeholder'].forEach(a => { if (e.hasAttribute(a)) e.setAttribute(a, trAr(e.getAttribute(a))); }));
 }
 
+/* ===== Voice: reads the WHOLE page (title, all text, then the button names) ===== */
+AR['Read this page'] = 'قراءة الصفحة';
+function speak(txt) {
+  if (!('speechSynthesis' in window) || !txt) return;
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = S.lang === 'ar' ? 'ar-SA' : 'en-US'; speechSynthesis.speak(u);
+}
+function pageText() {
+  const t = ($('#ttl') || {}).textContent || '', m = $('#main'), a = document.querySelector('.acts');
+  const btn = a ? (S.lang === 'ar' ? 'الأزرار: ' : 'Buttons: ') + [...a.querySelectorAll('button,a')].map(b => b.textContent.trim()).join(', ') : '';
+  return [t, m && m.innerText, btn].filter(Boolean).join('. ').replace(/[\u2039\u203A\u2139\u2190-\u2BFF\u{1F300}-\u{1FAFF}\uFE0F\u25CF]/gu, ' ').replace(/\s+/g, ' ');
+}
+
 /* Hand-off: official store pages (Android / iOS) or the Ministry of Health page on desktop */
 function handoffUrl(app) {
   const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), android = /Android/.test(ua);
@@ -237,10 +266,12 @@ function handoffUrl(app) {
 
 /* ===== Actions ===== */
 const ACT = {
-  back: () => { const p = S.hist.pop(); if (p) { S.screen = p; reset(); } },
-  home: () => nav('home'),
-  book: () => go('service'), msg: () => go('msg'), family: () => go('family'), help: () => go('help'),
-  nextName: () => { S.name = S.name.trim(); S.name ? go('id') : fail('name', 'Please type your full name.'); },
+  back: () => { const p = S.hist.pop() || ({ home:'role', fhome:'role', role:'welcome', settings:homeScreen() })[S.screen] || homeScreen(); if (p) { S.screen = p; reset(); } },
+  home: () => nav(homeScreen()), readpage: () => speak(pageText()),
+  book: () => { if (S.role === 'family' && !S.name) S.name = S.patient; go('service'); }, msg: () => go('msg'), notes: () => go('notes'), appts: () => go('appts'),
+  flog: () => { if (!/^\d{10}$/.test(S.fphone)) return fail('fphone', 'The phone must be 10 digits.'); if (!/^\d{4}$/.test(S.fcode)) return fail('fcode', 'The code must be 4 digits.'); if (S.fcode !== '1234') return fail('fcode', 'This code does not match the patient.'); S.role = 'family'; log('family_login', 'ok'); nav('fhome'); },
+  confirm: () => { S.appts.push({ svc:S.service, app:S.app, date:'Waiting for a time in ' + S.app, st:'wait', chk:false }); S.notes.unshift({ t:'Booking request', d:S.service + ' · ' + S.app, read:false }); log('booking_saved', S.role); go(S.role === 'family' ? 'fdone' : 'done'); }, family: () => go('family'), help: () => go('help'),
+  nextName: () => { S.name = S.name.trim(); S.name ? go(S.role === 'family' ? 'review' : 'id') : fail('name', 'Please type your full name.'); },
   nextId: () => /^\d{10}$/.test(S.id) ? go('review') : fail('id', 'The ID must be 10 digits.'),
   explain: () => { if (!S.msg.trim()) return fail('msg', 'We could not explain this message.'); S.simple = (S.lang === 'ar' && S.msg === SAMPLE) ? 'تم حجز موعدك (رقم 48213). لا تأكل ولا تشرب لمدة 8 ساعات قبل فحص الدم. فضلاً أحضر هويتك.' : simplify(S.msg); S.showOrig = false; log('ai_explain', 'ok'); go('simple'); },
   orig: () => { S.showOrig = !S.showOrig; render(); },
@@ -255,7 +286,7 @@ const ACT = {
   export: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(LOG, null, 2)], { type:'application/json' })); a.download = 'maeen-friction-log.json'; a.click(); },
   reset: () => { LOG.length = 0; try { localStorage.removeItem('maeenLog'); } catch (_) {} Object.assign(S, { errs:0, screenErrs:0, hes:0, hesHere:false, focus:false, contrast:false, autoHC:false, noAuto:false, tip:'' }); render(); }
 };
-function reset() { S.screenErrs = 0; S.hesHere = false; S.focus = false; S.tip = ''; S.nameErr = S.idErr = S.msgErr = ''; S.saved = false; S.moved = true; render(); arm(); }
+function reset() { S.screenErrs = 0; S.hesHere = false; S.focus = false; S.tip = ''; S.nameErr = S.idErr = S.msgErr = S.fphoneErr = S.fcodeErr = ''; S.saved = false; S.moved = true; render(); arm(); }
 function go(s) { S.hist.push(S.screen); S.screen = s; reset(); }
 function nav(s) { S.hist = []; S.screen = s; reset(); }
 
@@ -264,28 +295,30 @@ function render() {
   const fid = document.activeElement && document.activeElement.id;
   document.documentElement.style.setProperty('--fs', SIZES[S.size] + 'px');
   document.body.classList.toggle('hc', S.contrast); document.body.classList.toggle('focus', S.focus);
-  const v = VIEWS[S.screen](), cur = ['home','help','settings'].includes(S.screen) ? S.screen : '';
+  const v = VIEWS[S.screen](), cur = S.screen === 'fhome' ? 'home' : ['home','settings'].includes(S.screen) ? S.screen : ['service','instr','name','id','review','done','fdone'].includes(S.screen) ? 'book' : '';
   const hint = (S.hesHere && HELP[S.screen] ? `<div class="note amber" role="status"><b>Take your time.</b> ${HELP[S.screen]}</div>` : '') + (S.tip ? `<div class="note amber" role="status">${S.tip}</div>` : '')
     + (S.autoHC ? `<div class="note" role="status">High contrast was turned on to help you see. <button class="btn s" style="margin-top:8px" data-act="hcoff">Turn it off</button></div>` : '');
-  $('#app').innerHTML = (v.nohead ? '' : `<header><button class="ib" data-act="back" aria-label="Back">‹</button><h1 id="ttl" tabindex="-1">${v.title}</h1><button class="ib" data-act="home" aria-label="Home">⌂</button></header>`)
+  $('#app').innerHTML = (v.nohead ? '' : `<header><button class="ib" data-act="back" aria-label="Back">‹</button><h1 id="ttl" tabindex="-1">${v.title}</h1><span><button class="ib" data-act="readpage" aria-label="Read this page">🔊</button><button class="ib" data-act="home" aria-label="Home">⌂</button></span></header>`)
     + `<main id="main">${v.step ? `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="2" aria-valuenow="${v.step}" aria-label="Step ${v.step} of 2"><i style="width:${v.step * 50}%"></i></div>` : ''}${hint}${v.body}</main>`
     + `<div class="acts">${(v.acts || []).map(a => `<button class="btn ${a[1]}${a[1]==='p' && S.hesHere ? ' pulse' : ''}" data-act="${a[2]}" ${a[3] ? 'disabled' : ''}>${a[0]}</button>`).join('')}</div>`
-    + (v.nonav ? '' : `<nav class="nonessential" aria-label="Main">${[['home','⌂','Home'],['help','?','Help'],['settings','⚙','Settings']].map(([k, i, l]) => `<button data-act="nav:${k}" ${cur===k?'aria-current="page"':''}><span aria-hidden="true">${i}</span><br>${l}</button>`).join('')}</nav>`);
+    + (v.nonav ? '' : `<nav class="nonessential" aria-label="Main">${[['home','⌂','Home'],['book','📅','Book Appointment'],['settings','⚙','Settings']].map(([k, i, l]) => `<button data-act="${k === 'book' ? 'book' : 'nav:' + k}" ${cur===k?'aria-current="page"':''}><span aria-hidden="true">${i}</span><br>${l}</button>`).join('')}</nav>`);
   applyLang();
-  if (S.moved) { S.moved = false; const t = $('#ttl'); if (t) t.focus(); if (S.voice) say(t ? t.textContent : ''); }
+  if (S.moved) { S.moved = false; const t = $('#ttl'); if (t) t.focus(); if (S.voice) speak(pageText()); }
   else if (fid) { const el = document.getElementById(fid); if (el) el.focus(); }
 }
 
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const [a, p] = b.dataset.act.split(':');
-  if (a === 'nav') nav(p); else if (a === 'go') go(p);
+  if (a === 'nav') nav(p === 'home' ? homeScreen() : p); else if (a === 'go') go(p);
+  else if (a === 'r') { S.role = p; if (p === 'family') go('flogin'); else nav('home'); }
+  else if (a === 'chk') { S.appts[+p].chk = !S.appts[+p].chk; render(); } else if (a === 'read') { S.notes[+p].read = true; render(); }
   else if (a === 'svc') { S.service = p; render(); } else if (a === 'app') { S.app = p; render(); }
   else if (a === 'size') { S.size = p; S.saved = false; render(); } else if (a === 'lang') { S.lang = p; S.simple = ''; render(); } else if (ACT[a]) ACT[a]();
 });
 document.addEventListener('input', e => {
   const k = e.target.dataset.in; if (!k) return;
-  if (k === 'id' || k === 'phone') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
+  if (['id', 'phone', 'fphone', 'fcode'].includes(k)) e.target.value = e.target.value.replace(/\D/g, '').slice(0, k === 'fcode' ? 4 : 10);
   S[k] = e.target.value;
   if (k === 'id') { const c = $('#cnt'); if (c) c.textContent = S.id.length + ' of 10 digits'; }
   if (k === 'phone') { const b = document.querySelector('[data-act=invite]'); if (b) b.disabled = !(S.fam && /^\d{10}$/.test(S.phone)); }
