@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maeen Live UX Monitor</title>
+<!--
+  MAEEN LIVE FIREBASE DASHBOARD (Phase 4 bonus)
+  1. Fill in CFG below with the SAME Firebase project that index.html writes to.
+  2. In Firebase Console > Firestore > Rules, allow reads on friction_logs for the demo
+     (test mode, or: match /friction_logs/{id} { allow read, create: if true; }).
+  3. Open this file in a browser (or host it next to index.html on GitHub Pages).
+  Without a valid CFG the page shows clearly labelled DEMO data.
+  Documents read: collection "friction_logs", fields t (ISO time), type, screen, detail (as written by the Maeen app; errors/hesitations optional).
+-->
+<style>
+  :root{--teal:#0F6B7A;--amber:#F2A33A;--ink:#1F2933;--slate:#5F6B76;--mist:#F5F7F8;--line:#D5DADF;--card:#fff;--soft:#E8F3F5;--red:#C62828;--green:#2E7D32;--dam:#8A5300}
+  @media (prefers-color-scheme:dark){:root{--ink:#E8EDF0;--slate:#A5B1BA;--mist:#12181C;--line:#2B363D;--card:#1A2227;--soft:#1D3A40;--teal:#4FB3C4;--dam:#F2A33A;--green:#6FCF74;--red:#FF8A80}}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Inter,system-ui,sans-serif;background:var(--mist);color:var(--ink);padding:16px;max-width:1180px;margin:0 auto}
+  header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+  h1{font-size:20px} .sub{font-size:13px;color:var(--slate)}
+  .badge{font-size:12px;font-weight:700;border-radius:8px;padding:6px 10px;border:2px solid var(--teal);color:var(--teal)}
+  .badge.demo{background:var(--amber);color:#1F2933;border-color:var(--amber)}
+  .badge.err{border-color:var(--red);color:var(--red)}
+  .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin-bottom:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+  .card h2{font-size:12px;letter-spacing:.3px;text-transform:uppercase;color:var(--slate);margin-bottom:8px}
+  .big{font-size:36px;font-weight:700;line-height:1} .unit{font-size:15px;color:var(--slate);font-weight:600}
+  .row{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:14px}
+  .row .l{width:42%;min-width:90px} .row .v{width:40px;text-align:right;font-weight:700}
+  .track{flex:1;height:10px;background:var(--line);border-radius:5px} .fill{height:10px;background:var(--teal);border-radius:0 5px 5px 0}
+  .fill.hot{background:var(--amber)}
+  table{width:100%;border-collapse:collapse;font-size:13px} th{font-size:11px;color:var(--slate);text-align:left;border-bottom:1px solid var(--line);padding:4px}
+  td{padding:5px 4px;border-bottom:1px solid var(--line)} td.n{text-align:right}
+  .two{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+  svg text{fill:var(--slate);font-size:11px}
+  .alert{font-size:14px;margin:6px 0;display:flex;gap:8px} .alert b{white-space:nowrap}
+  .msg{font-size:13px;color:var(--slate);margin-top:6px}
+  button{font:inherit;font-size:13px;font-weight:700;border:2px solid var(--teal);color:var(--teal);background:transparent;border-radius:8px;padding:6px 12px;cursor:pointer;min-height:36px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Maeen · Live UX Monitor</h1><div class="sub" id="sub">Connecting…</div></div>
+  <div style="display:flex;gap:8px;align-items:center"><span class="badge" id="mode">…</span><button id="reload" type="button">Refresh now</button></div>
+</header>
+
+<div class="grid" id="kpis"></div>
+<div class="two">
+  <div class="card"><h2>Friction events per screen</h2><div id="screens"></div></div>
+  <div class="card"><h2>Adaptive UI triggers</h2><div id="triggers"></div></div>
+</div>
+<div class="two" style="margin-top:12px">
+  <div class="card"><h2>Events over time (per minute, last 30 min)</h2><div id="timeline"></div></div>
+  <div class="card"><h2>Alerts</h2><div id="alerts"></div></div>
+</div>
+<div class="card" style="margin-top:12px"><h2>Latest events</h2><div style="overflow-x:auto"><table><thead><tr><th>Time</th><th>Type</th><th>Screen</th><th>Detail</th><th class="n">Errors</th><th class="n">Hesit.</th></tr></thead><tbody id="log"></tbody></table></div>
+<div class="msg" id="note"></div></div>
+
+<script>
+// ---- 1. PASTE YOUR FIREBASE CONFIG HERE (same project as the Maeen app) ----
+const CFG = { projectId: "maeen-e9cca", apiKey: "AIzaSyD6aeVscABc8k783Wq33vQN1tGMEYcSw-g", collection: "friction_logs", limit: 500, refreshSec: 5 };
+// ----------------------------------------------------------------------------
+
+const $ = id => document.getElementById(id);
+const TYPES = { input_error:"Input errors", dwell_exceeded:"Hesitations (10 s)", ui_simplified:"Simplified layout", auto_contrast:"Auto high-contrast", handoff_failed:"Hand-off failed" };
+const SCR = { welcome:"Welcome", role:"Who is using", home:"Home", service:"Select Service", instr:"Instructions", name:"Step 1: name", id:"Step 2: National ID", review:"Review", done:"Done", msg:"Your Message", simple:"In Simple Words", family:"Family Support", flogin:"Family Login", fhome:"Family Helper", appts:"Appointments", notes:"Notifications", help:"Help", settings:"Settings" };
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+const configured = !!(CFG.projectId && CFG.apiKey);
+const forceDemo = new URLSearchParams(location.search).has("demo");
+
+function val(f){ if(!f) return null; if("stringValue" in f) return f.stringValue; if("integerValue" in f) return +f.integerValue;
+  if("doubleValue" in f) return f.doubleValue; if("timestampValue" in f) return new Date(f.timestampValue).getTime(); return null; }
+
+async function fetchLive(){
+  const url = `https://firestore.googleapis.com/v1/projects/${CFG.projectId}/databases/(default)/documents:runQuery?key=${CFG.apiKey}`;
+  const body = { structuredQuery:{ from:[{collectionId:CFG.collection}], orderBy:[{field:{fieldPath:"t"},direction:"DESCENDING"}], limit:CFG.limit } };
+  const r = await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok) throw new Error("Firestore " + r.status + ": " + (await r.text()).slice(0,160));
+  const rows = await r.json();
+  return rows.filter(x => x.document).map(x => { const f = x.document.fields || {};
+    let t = val(f.t) ?? val(f.time); if(typeof t === "string") t = Date.parse(t);
+    return { type:val(f.type)||"unknown", time:t||Date.now(), screen:SCR[val(f.screen)]||val(f.screen)||"(none)", errors:val(f.errors)||0, hesitations:val(f.hesitations)||0, detail:val(f.detail)||"" }; });
+}
+
+// DEMO data: generated locally, only used when CFG is empty or ?demo is in the URL.
+function demoData(){
+  const scr=["Step 2: National ID","Step 1: name","Date and Time","Notifications","Family Login"], types=["input_error","dwell_exceeded","ui_simplified","auto_contrast"];
+  const out=[]; let seed=7; const rnd=()=>(seed=(seed*9301+49297)%233280)/233280; const now=Date.now();
+  for(let i=0;i<70;i++){ const t=types[Math.floor(Math.pow(rnd(),1.6)*types.length)], s=scr[Math.floor(Math.pow(rnd(),1.8)*scr.length)];
+    out.push({type:t,time:now-Math.floor(rnd()*30*60000),screen:s,errors:t==="input_error"?1+Math.floor(rnd()*3):0,hesitations:t==="dwell_exceeded"?1:0,detail:t==="input_error"?"ID not 10 digits":t==="dwell_exceeded"?"no input for 10 s":"adaptation applied"}); }
+  return out.sort((a,b)=>b.time-a.time);
+}
+
+function bars(el, entries, max, hotFirst){ const m = max || Math.max(1,...entries.map(e=>e[1]));
+  el.innerHTML = entries.length ? entries.map(([k,v],i)=>`<div class="row"><div class="l">${esc(k)}</div><div class="track"><div class="fill ${hotFirst&&i===0?"hot":""}" style="width:${(100*v/m).toFixed(1)}%"></div></div><div class="v">${v}</div></div>`).join("") : '<div class="msg">No events yet.</div>'; }
+
+function render(ev, demo){
+  const n=ev.length, by=(f)=>ev.reduce((a,e)=>(a[f(e)]=(a[f(e)]||0)+1,a),{});
+  const t=by(e=>e.type), s=Object.entries(by(e=>e.screen)).sort((a,b)=>b[1]-a[1]);
+  const sessionsApprox = new Set(ev.map(e=>Math.floor(e.time/600000))).size;
+  const adapt=(t.ui_simplified||0)+(t.auto_contrast||0);
+  $("kpis").innerHTML = [["Total friction events",n,""],["Input errors",t.input_error||0,""],["Hesitation alerts",t.dwell_exceeded||0,""],["Adaptive UI triggers",adapt,""],
+    ["Most affected screen", s[0]?s[0][0]:"–",""]].map(([h,v])=>`<div class="card"><h2>${h}</h2>${typeof v==="number"?`<div class="big">${v}</div>`:`<div style="font-size:20px;font-weight:700;line-height:1.2">${esc(v)}</div>`}</div>`).join("");
+  bars($("screens"), s.slice(0,6), 0, true);
+  bars($("triggers"), Object.keys(TYPES).map(k=>[TYPES[k],t[k]||0]), 0, false);
+  // timeline
+  const now=Date.now(), W=480,H=130,pl=26,pb=20, buckets=Array(30).fill(0);
+  ev.forEach(e=>{const m=Math.floor((now-e.time)/60000); if(m>=0&&m<30) buckets[29-m]++;});
+  const mx=Math.max(1,...buckets), bw=(W-pl)/30;
+  $("timeline").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Events per minute over the last 30 minutes"><line x1="${pl}" y1="${H-pb}" x2="${W}" y2="${H-pb}" stroke="currentColor" opacity=".25"/>`+
+    buckets.map((v,i)=>`<rect x="${(pl+i*bw+1).toFixed(1)}" y="${(H-pb-(H-pb-8)*v/mx).toFixed(1)}" width="${(bw-2).toFixed(1)}" height="${((H-pb-8)*v/mx).toFixed(1)}" rx="2" fill="#0F6B7A"><title>${30-1-i} min ago: ${v}</title></rect>`).join("")+
+    `<text x="${pl}" y="${H-5}">30 min ago</text><text x="${W}" y="${H-5}" text-anchor="end">now</text><text x="0" y="14">${mx}</text></svg>`;
+  // alerts
+  const al=[]; const top=s[0];
+  if(top&&top[1]>=5) al.push(["▲ Warning","var(--dam)",`${top[1]} events on “${esc(top[0])}”. Consider a clearer message or a larger target.`]);
+  if((t.auto_contrast||0)>0) al.push(["ⓘ Info","#1565C0",`${t.auto_contrast} automatic high-contrast activations. Check the Undo rate with users.`]);
+  if(!al.length) al.push(["✓ Good","var(--green)","No screen shows repeated friction in the loaded events."]);
+  $("alerts").innerHTML = al.map(a=>`<div class="alert"><b style="color:${a[1]}">${a[0]}</b><span>${a[2]}</span></div>`).join("");
+  $("log").innerHTML = ev.slice(0,12).map(e=>`<tr><td>${new Date(e.time).toLocaleTimeString()}</td><td>${esc(TYPES[e.type]||e.type)}</td><td>${esc(e.screen)}</td><td>${esc(e.detail)}</td><td class="n">${e.errors}</td><td class="n">${e.hesitations}</td></tr>`).join("") || '<tr><td colspan="6">No events yet. Use the app and trigger an error.</td></tr>';
+  $("sub").textContent = `${demo?"Demo data":"Firestore · "+CFG.projectId+" / "+CFG.collection} · ${n} events loaded · updated ${new Date().toLocaleTimeString()}`;
+  $("note").textContent = demo ? "DEMO MODE: these numbers are generated in the browser. Add projectId and apiKey to CFG to show real data." : "Real events read from Firestore. Auto-refresh every " + CFG.refreshSec + " s.";
+}
+
+async function tick(){
+  const m=$("mode");
+  if(forceDemo || !configured){ m.textContent="DEMO DATA"; m.className="badge demo"; render(demoData(), true); return; }
+  try{ const ev = await fetchLive(); m.textContent="● LIVE"; m.className="badge"; render(ev,false); }
+  catch(e){ m.textContent="CONNECTION ERROR"; m.className="badge err"; $("sub").textContent=String(e.message||e); $("note").textContent="Check projectId, apiKey, and that Firestore rules allow read on "+CFG.collection+"."; }
+}
+$("reload").addEventListener("click", tick);
+tick(); if(configured && !forceDemo) setInterval(tick, CFG.refreshSec*1000);
+</script>
+</body>
+</html>
