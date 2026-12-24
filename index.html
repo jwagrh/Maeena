@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Maeen – Adaptive Medical Helper</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🩺%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--fs:20px;--bg:#F5F7F8;--card:#fff;--text:#1F2933;--border:#5F6B76;--primary:#0F6B7A;--onp:#fff;--soft:#E8F3F5;--amber:#F2A33A;--err:#C62828;--ok:#2E7D32;--line:#D5DADF;--ring:#1565C0}
+body.hc{--bg:#fff;--card:#fff;--text:#1F2933;--border:#1F2933;--primary:#0F6B7A;--onp:#fff;--soft:#E8F3F5;--amber:#F2A33A;--err:#C62828;--ok:#2E7D32;--line:#1F2933;--ring:#1565C0}
+*{box-sizing:border-box}
+html{font-size:var(--fs)}
+body{margin:0;font-family:Tajawal,system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+.app{max-width:480px;margin:auto;min-height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--primary);color:var(--onp);display:flex;align-items:center;justify-content:space-between;min-height:3.2rem;padding:0 .3rem}
+header h1{font-size:1rem;margin:0;font-weight:700}
+.ib{width:2.4rem;height:2.4rem;border:0;background:none;color:inherit;font-size:1.5rem;cursor:pointer;border-radius:8px}
+main{flex:1;padding:20px}
+h2{font-size:1.3rem;margin:.2rem 0 .6rem}
+p{margin:.4rem 0}
+.small{font-size:.9rem;color:var(--border)}
+.acts{padding:0 20px 12px;display:grid;gap:12px}
+.btn{min-height:2.8rem;width:100%;border-radius:12px;border:2px solid var(--primary);font:700 1rem Tajawal,system-ui,sans-serif;cursor:pointer}
+.btn.p{background:var(--primary);color:var(--onp)}
+.btn.s{background:var(--card);color:var(--primary)}
+.btn.h{background:var(--amber);border-color:var(--amber);color:#1F2933}
+.btn:disabled{background:#E3E6E9;color:#5F6B76;border-color:#C9CED3;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+.in{width:100%;min-height:2.8rem;font:inherit;border:2px solid var(--border);border-radius:12px;padding:6px 12px;background:var(--card);color:var(--text)}
+textarea.in{min-height:7rem}
+.in[aria-invalid=true]{border:3px solid var(--err)}
+label{display:block;font-weight:700;font-size:.9rem;margin:.8rem 0 .3rem}
+.err{color:var(--err);font-weight:700;margin:.3rem 0}
+.card{display:flex;gap:12px;align-items:center;width:100%;text-align:start;background:var(--card);color:inherit;font:inherit;border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:12px;cursor:pointer}
+.card b{display:block}
+.card .ic{font-size:1.5rem;background:var(--soft);border-radius:10px;padding:4px 8px}
+.bar{height:12px;background:var(--line);border-radius:6px;margin-bottom:12px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--primary)}
+.note{background:var(--soft);border:2px solid var(--primary);border-radius:12px;padding:12px;margin:12px 0}
+.note.amber{border-color:var(--amber)}
+.seg{display:grid;grid-auto-flow:column;gap:8px}
+.seg button,.sw{min-height:2.8rem;border:2px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font:500 1rem Tajawal,sans-serif;cursor:pointer;padding:0 8px}
+.seg button[aria-pressed=true]{border:4px solid var(--primary);font-weight:700;background:var(--soft)}
+.sw{display:flex;justify-content:space-between;align-items:center;width:100%;margin:.4rem 0}
+.sw[aria-checked=true]{border-color:var(--ok);font-weight:700}
+.list{list-style:none;padding:0;margin:0}
+.list li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px}
+.kv{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 20px}
+.kv small{display:block;color:var(--border)}
+.kv div{margin-bottom:8px}
+.big{display:grid;place-items:center;width:5rem;height:5rem;border-radius:50%;margin:1rem auto;font-size:2.4rem;color:#fff}
+nav{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:var(--card)}
+nav button{min-height:3rem;border:0;background:none;color:var(--text);font:500 .9rem Tajawal,sans-serif;cursor:pointer}
+nav button[aria-current=page]{font-weight:700;color:var(--primary);text-decoration:underline}
+body.hc nav button[aria-current=page]{color:var(--primary)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.skip{position:absolute;top:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.skip:focus{width:auto;height:auto;clip:auto;inset-inline-start:8px;top:8px;background:#fff;color:#000;padding:8px;z-index:9}
+.pulse{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(242,163,58,.55)}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none;box-shadow:0 0 0 6px var(--amber)}}
+body.focus .nonessential{display:none}
+body.focus .btn.p{min-height:3.4rem}
+body.hc .btn,body.hc .card,body.hc .kv,body.hc .list li,body.hc .note{border:3px solid #1F2933}body.hc .btn.p{border-color:#0F6B7A}
+pre{white-space:pre-wrap;font-size:.7rem;background:var(--soft);padding:8px;border-radius:8px;max-height:9rem;overflow:auto}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:6.6rem;padding:14px 8px;background:var(--card);color:var(--text);border:2px solid var(--line);border-radius:18px;font:700 1rem Tajawal,system-ui,sans-serif;text-align:center;cursor:pointer}
+.tile svg{width:2.6rem;height:2.6rem;color:var(--primary)}
+.tile:last-child:nth-child(odd){grid-column:1/-1}
+.tile[aria-pressed=true]{border:4px solid var(--primary);background:var(--soft)}
+.ages{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ages button{min-height:2.8rem;border:2px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font:500 1rem Tajawal,sans-serif;cursor:pointer}
+.ages button[aria-pressed=true]{border:4px solid var(--primary);background:var(--soft);font-weight:700}
+.nt{display:block;width:100%;text-align:start;background:var(--card);color:var(--text);font:inherit;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:6px;min-height:2.8rem;cursor:pointer}
+.nt.new{border:4px solid var(--primary);background:var(--soft)}
+.nt b,.nt span{display:block}
+.ntb{padding:0 4px 8px}
+body.hc .tile,body.hc .nt{border:3px solid #1F2933}body.hc .nt.new{border:6px solid #0F6B7A}
+.vx b,.vx span{display:block}
+.say{width:2.8rem;height:2.8rem;border-radius:50%;border:2px solid var(--primary);background:var(--card);color:var(--primary);display:grid;place-items:center;cursor:pointer;flex:none}
+.say svg,.ib svg{width:1.5rem;height:1.5rem}
+.say.on{background:var(--primary);color:var(--onp)}
+.ib.on{background:rgba(255,255,255,.25)}
+.nhead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header span{display:flex;align-items:center}.ib{display:inline-grid;place-items:center}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div id="live" class="sr" role="status" aria-live="polite"></div>
+<div class="app" id="app"></div>
+<script>
+/* ===== Config (thresholds for the adaptive logic) ===== */
+const CFG = {
+  hesitationMs: 10000,   // idle time on a task screen = hesitation
+  errorLimit: 2,         // errors on one screen before the UI simplifies
+  fatigueLimit: 3,       // errors + hesitations before auto high-contrast
+  firebase: { projectId: 'maeen-e9cca', apiKey: 'AIzaSyD6aeVscABc8k783Wq33vQN1tGMEYcSw-g' }  // optional bonus: fill to store logs in Firestore
+};
+const SAMPLE = 'Appt #48213 CONFIRMED. Patient must be NPO 8 hrs prior to venipuncture. Bring valid national ID.';
+const SIZES = { normal: 20, large: 24, huge: 28 };
+const S = { lang:'en', role:'patient', patient:'Abdullah Ahmed', fphone:'', fcode:'', fphoneErr:'', fcodeErr:'',
+  appts:[{ svc:'Blood test', app:'Sehhaty', date:'Sun 6 Dec, 9:00 AM', st:'ok', chk:false }],
+  notes:[{ t:'Appointment reminder', d:'Blood test, Sun 6 Dec, 9:00 AM', read:false }, { t:'Message from the clinic', d:'You have a new message.', read:false, msg:true }],
+  screen:'welcome', hist:[], size:'normal', voice:false, name:'', id:'', service:'Clinic visit', app:'Sehhaty',
+  msg:SAMPLE, simple:'', showOrig:false, fam:false, phone:'', errs:0, screenErrs:0, hes:0, hesHere:false,
+  focus:false, contrast:false, autoHC:false, noAuto:false, tip:'', age:'', cur:null, nameErr:'', idErr:'', msgErr:'', saved:false, moved:false };
+const LOG = (() => { try { return JSON.parse(localStorage.getItem('maeenLog')) || []; } catch (_) { return []; } })();
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const say = m => { $('#live').textContent = ''; setTimeout(() => $('#live').textContent = m, 50);
+  if (S.voice && 'speechSynthesis' in window) { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(m)); } };
+
+/* ===== Real-time friction log (+ optional database) ===== */
+function log(type, detail) {
+  const e = { t:new Date().toISOString(), screen:S.screen, type, detail:String(detail||''), errors:S.errs, hesitations:S.hes };
+  LOG.push(e);
+  try { localStorage.setItem('maeenLog', JSON.stringify(LOG)); } catch (_) {}
+  sendDB(e);
+}
+async function sendDB(e) {
+  const f = CFG.firebase; if (!f.projectId) return;
+  try {
+    await fetch(`https://firestore.googleapis.com/v1/projects/${f.projectId}/databases/(default)/documents/friction_logs?key=${f.apiKey}`,
+      { method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ fields:{ t:{stringValue:e.t}, screen:{stringValue:e.screen}, type:{stringValue:e.type}, detail:{stringValue:e.detail} } }) });
+  } catch (_) {}
+}
+
+/* ===== Adaptive UX engine ===== */
+let timer;
+function arm() { clearTimeout(timer); timer = setTimeout(onHesitate, CFG.hesitationMs); }
+['pointerdown','keydown','input','touchstart','scroll'].forEach(ev => document.addEventListener(ev, arm, { passive:true }));
+
+function onHesitate() {   // Cognitive-load sensing: dwell time exceeded
+  if (['welcome','done'].includes(S.screen) || S.hesHere) return arm();
+  S.hes++; S.hesHere = true; S.focus = true;
+  log('dwell_exceeded', (CFG.hesitationMs/1000) + 's without interaction');
+  adapt(); render(); say('Take your time. Maeen simplified this screen for you.');
+}
+function adapt() {        // Fatigue score -> auto high-contrast
+  const fatigue = S.errs + S.hes;
+  if (!S.contrast && !S.noAuto && fatigue >= CFG.fatigueLimit) {
+    S.contrast = true; S.autoHC = true; log('auto_contrast', 'fatigue score ' + fatigue); say('High contrast turned on.');
+  }
+}
+function fail(field, msg) {   // Error sensing + dynamic error adaptation
+  S.errs++; S.screenErrs++; S[field + 'Err'] = msg; log('input_error', field + ': ' + msg);
+  if (S.screenErrs >= CFG.errorLimit) {
+    S.focus = true;
+    S.tip = field === 'id' ? 'Tip: your National ID is the 10 numbers on your ID card. Type numbers only, no spaces.'
+          : field === 'name' ? 'Tip: type your first and last name, like on your ID card.' : field === 'msg' ? 'Tip: paste or type the message you received.' : 'Tip: check the numbers and try again.';
+    log('ui_simplified', 'after ' + S.screenErrs + ' errors on ' + S.screen);
+  }
+  adapt(); render(); say(msg); const el = $('#f_' + field); if (el) el.focus();
+}
+
+/* ===== Simple rule-based "plain language" engine ===== */
+function simplify(t) {
+  const R = [[/Appt\s*#?(\d+)\s*CONFIRMED\.?/gi,'Your appointment (number $1) is booked.'],
+    [/(?:Patient\s+)?must be NPO\s*(\d+)\s*hrs?\s*prior to venipuncture\.?/gi,'Do not eat or drink for $1 hours before your blood test.'],
+    [/Bring valid national ID\.?/gi,'Please bring your ID.'],[/\bAppt\b/gi,'appointment'],[/\bNPO\b/g,'no food or drink'],
+    [/venipuncture/gi,'blood test'],[/\bhrs?\b/gi,'hours'],[/\bprn\b/gi,'when needed'],[/\bPt\b/g,'Patient']];
+  return R.reduce((a, [r, s]) => a.replace(r, s), t).trim();
+}
+
+/* ===== Views ===== */
+const HELP = { home:'Tap the first card to book an appointment.', service:'Pick one option, then press Next.',
+  vax:'Tap the button with your age.', notes:'Tap a message to open it.',
+  instr:'Take your ID card, then press Start.', name:'Type your name as on your ID, then press Next.',
+  id:'Your National ID has 10 numbers. Look at the front of your ID card.', review:'If everything is right, press Confirm.',
+  msg:'Press the big button to read this in simple words.', family:'Turn the switch On only if you want help.' };
+const card = (ic, t, d, a) => `<button class="card" data-act="${a}"><span class="ic" aria-hidden="true">${ic}</span><span><b>${t}</b><span class="extra nonessential small">${d}</span></span></button>`;
+const svg = d => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  book: svg('<rect x="7" y="10" width="34" height="31" rx="4"/><path d="M7 19h34M16 6v8M32 6v8M24 24v11M18.5 29.5h11"/>'),
+  notes: svg('<path d="M12 34V22a12 12 0 0 1 24 0v12l4 4H8zM20 42h8"/>'),
+  family: svg('<circle cx="17" cy="15" r="7"/><circle cx="34" cy="19" r="5"/><path d="M5 40c0-16 24-16 24 0M31 30c8-2 12 3 12 10"/>'),
+  help: svg('<circle cx="24" cy="24" r="18"/><path d="M18 19c0-8 12-8 12 0 0 5-6 4-6 10M24 36v.5"/>'),
+  clinic: svg('<path d="M8 42V14l16-8 16 8v28M5 42h38M24 16v12M18 22h12M20 42v-8h8v8"/>'),
+  blood: svg('<path d="M18 6h12M20 6v12L10 36a4 4 0 0 0 4 6h20a4 4 0 0 0 4-6L28 18V6M15 29h18"/>'),
+  vax: svg('<path d="M30 6l12 12M36 12l-6 6M14 22l12 12M32 16L16 32v4h-4l-6 6M26 10l12 12M32 16l-6-6"/>')
+};
+const tile = (ic, t, a, on) => `<button class="tile" data-act="${a}" ${on === undefined ? '' : `aria-pressed="${on}"`}>${ICON[ic]}<span>${on ? '✓ ' : ''}${t}</span></button>`;
+const VAX = [   // [name, note, minimum age]
+  ['Flu (influenza) vaccine','One dose every year.',0],
+  ['Tetanus and diphtheria vaccine','A booster every 10 years.',0],
+  ['Shingles vaccine','Two doses, 2 to 6 months apart. From age 50.',50],
+  ['RSV (respiratory virus) vaccine','From age 60. Ask your doctor how often.',60],
+  ['Pneumococcal (lung infection) vaccine','From age 65, or earlier with a chronic disease.',65]];
+const sw = (id, label, on) => `<button class="sw" role="switch" aria-checked="${on}" data-act="${id}"><span>${label}</span><span>${on ? '✓ On' : 'Off'}</span></button>`;
+const seg = (items, cur, act) => `<div class="seg" role="group">${items.map(([k, l]) => `<button aria-pressed="${cur===k}" data-act="${act}:${k}">${cur===k?'✓ ':''}${l}</button>`).join('')}</div>`;
+const field = (id, label, val, err, extra='') => `<label for="f_${id}">${label}</label>
+  <input class="in" id="f_${id}" data-in="${id}" value="${esc(val)}" ${err?`aria-invalid="true" aria-describedby="e_${id}"`:''} ${extra}>
+  ${err?`<div class="err" id="e_${id}" role="alert">⚠ ${err}</div>`:''}`;
+
+const VIEWS = {
+  welcome: () => ({ nohead:1, nonav:1, body:`<div class="big" style="background:var(--primary)" aria-hidden="true">👥</div>
+    <h2 id="ttl" tabindex="-1" style="text-align:center">Welcome to Maeen</h2><p style="text-align:center">Your guide to easy medical services. We will go one step at a time.</p>`, acts:[['Start','p','nav:role']] }),
+  home: () => ({ title:'Maeen', body:`<h2>What do you need today?</h2>
+    <div class="tiles">${tile('book','Book Appointment','book')}${tile('notes','Notifications','notes')}${tile('family','Family Support','family')}${tile('help','Help','help')}</div>`, acts:[['Switch user','s','nav:role']] }),
+  service: () => ({ title:'Select Service', body:`<h2>Choose a service</h2>
+    <div class="tiles">${tile('clinic','Clinic visit','svc:Clinic visit',S.service === 'Clinic visit')}${tile('blood','Blood test','svc:Blood test',S.service === 'Blood test')}${tile('vax','Vaccination','vax',S.service === 'Vaccination')}</div>
+    <label>Medical app to use</label>${seg([['Sehhaty','Sehhaty'],['Tawakkalna','Tawakkalna']], S.app, 'app')}`,
+    acts:[['Next','p','go:instr'],['Back','s','back']] }),
+  vax: () => ({ title:'Vaccinations', body:`<h2>How old are you?</h2>
+    <div class="ages" role="group">${[['18','Under 50'],['50','50 to 59'],['60','60 to 64'],['65','65 or older']].map(([k,l]) => `<button id="age${k}" aria-pressed="${S.age === k}" data-act="age:${k}">${S.age === k ? '✓ ' : ''}${l}</button>`).join('')}</div>
+    ${S.age ? `<h2 style="margin-top:16px">Recommended for you</h2><ul class="list">${VAX.filter(v => +S.age >= v[2]).map(v => `<li class="vx"><b>${v[0]}</b><span class="small">${v[1]}</span></li>`).join('')}</ul><p class="small">General information. Your doctor decides what is right for you.</p>` : ''}`,
+    acts:[['Book a vaccination','p','bookvax'],['Back','s','back']] }),
+  instr: () => ({ title:'Instructions', body:`<h2>Before you start</h2><p class="nonessential">This takes about 5 minutes. Please have these ready:</p>
+    <ul class="list"><li>✓ Your full name</li><li>✓ Your National ID</li></ul><div class="note nonessential"><b>ℹ</b> 2 small steps, then you review everything.</div>`,
+    acts:[['Start','p','go:name'],['Back','s','back']] }),
+  name: () => ({ title:'Book Appointment', step:1, body:`<h2>Step 1 of 2</h2><p class="nonessential">Type your full name as it appears on your ID.</p>
+    ${field('name',S.role === 'family' ? 'Patient full name' : 'Full name',S.name,S.nameErr,'autocomplete="name" placeholder="Type your name"')}`, acts:[['Next','p','nextName'],['Back','s','back']] }),
+  id: () => ({ title:'Book Appointment', step:2, body:`<h2>Step 2 of 2</h2><p class="nonessential">Type your 10-digit National ID.</p>
+    ${field('id','National ID',S.id,S.idErr,'inputmode="numeric" autocomplete="off" maxlength="10" placeholder="Type 10 digits"')}
+    ${S.screenErrs >= CFG.errorLimit ? `<p class="small" id="cnt" aria-live="polite">${S.id.length} of 10 digits</p>` : ''}`,
+    acts:[['Next','p','nextId'],['Back','s','back']].concat(S.screenErrs >= CFG.errorLimit ? [['Ask a family member','h','family']] : []) }),
+  review: () => ({ title:'Review', body:`<h2>Check your details</h2><p>Is everything correct?</p><div class="kv">
+    <div><small>Full name</small>${esc(S.name)}</div><div><small>National ID</small>${S.role === 'family' ? 'Kept private by the patient' : esc(S.id)}</div><div><small>Service</small>${S.service}</div><div><small>Medical app</small>${S.app}</div></div>`,
+    acts:[['Confirm','p','confirm'],['Change my details','s','go:name']] }),
+  done: () => ({ title:'Almost done', body:`<div class="big" style="background:var(--ok)" aria-hidden="true">✓</div><h2 id="ttl" tabindex="-1" style="text-align:center">You are ready!</h2>
+    <p style="text-align:center">Maeen will now open ${S.app} so you can choose a time and finish your booking.</p>`, acts:[['Open ' + S.app,'p','open'],['Back to Home','s','nav:home']] }),
+  fail: () => ({ title:'Almost done', body:`<div class="big" style="background:var(--err)" aria-hidden="true">!</div><h2 id="ttl" tabindex="-1" style="text-align:center">We could not open ${S.app}</h2>
+    <p style="text-align:center" role="alert">Please check your internet connection and try again. Your details are saved.</p>`, acts:[['Try again','p','open'],['Back to Home','s','nav:home']] }),
+  msg: () => ({ title:'Your Message', body:`<h2>Message from the clinic</h2>
+    <label for="f_msg">Message (you can paste your own)</label><textarea class="in" id="f_msg" data-in="msg" ${S.msgErr?'aria-invalid="true" aria-describedby="e_msg"':''}>${esc(S.msg)}</textarea>
+    ${S.msgErr?`<div class="err" id="e_msg" role="alert">⚠ ${S.msgErr}</div><p>Check your connection, try again, or ask a family member.</p>`:''}`,
+    acts:[['Explain in simple words','p','explain'],['Back','s','back']].concat(S.msgErr ? [['Ask a family member','h','family']] : []) }),
+  simple: () => ({ title:'In Simple Words', body:`<h2>What this means</h2><div class="note"><div class="nhead"><b>ℹ Simplified by Maeen</b><button class="say" id="saytext" data-act="read" data-say="text"></button></div>
+    ${S.simple.split(/(?<=\.)\s+/).map(x => `<p>${esc(x)}</p>`).join('')}</div>
+    <p class="small">Maeen explains messages in simple words. It is not medical advice. If you are not sure, call your clinic.</p>
+    ${S.showOrig ? `<div class="kv"><small>Original message</small>${esc(S.msg)}</div>` : ''}`,
+    acts:[['Done','p',S.hist[S.hist.length - 1] === 'notes' ? 'back' : 'nav:home'],[S.showOrig ? 'Hide original' : 'View original','s','orig']] }),
+  family: () => { const ok = S.fam && /^\d{10}$/.test(S.phone); return { title:'Family Support', body:`<h2>Let family help you?</h2><p class="nonessential">A trusted family member can help with your booking.</p>
+    ${sw('fam','Allow a family member to help',S.fam)}${field('phone','Family member phone',S.phone,'','inputmode="tel" maxlength="10" placeholder="10 digits"')}
+    <div class="note"><b>What they can see</b><p>✓ Your booking steps</p><p>✗ Your National ID</p></div><p class="small">You can stop sharing at any time.</p>`,
+    acts:[['Invite','p','invite',!ok],['Not now','s','nav:home']] }; },
+  role: () => ({ nohead:1, nonav:1, body:`<h2 id="ttl" tabindex="-1">Who is using Maeen?</h2>${card('🧓','I am the patient','Use Maeen for my own care','r:patient')}${card('👪','I am a family member','Help a person I care for','r:family')}`, acts:[['Back','s','back']] }),
+  flogin: () => ({ title:'Family Login', body:`<h2>Family Login</h2><p>Enter your phone number and the 4-digit code the patient shared with you.</p>
+    ${field('fphone','Your phone number',S.fphone,S.fphoneErr,'inputmode="tel" maxlength="10" placeholder="Type 10 digits"')}
+    ${field('fcode','Patient code',S.fcode,S.fcodeErr,'inputmode="numeric" maxlength="4" placeholder="4 digits"')}<p class="small">Demo code: 1234</p>`,
+    acts:[['Log in','p','flog'],['Back','s','back']] }),
+  fhome: () => ({ title:'Family Helper', body:`<div class="note"><b>✓ Helping: ${esc(S.patient)}</b></div>
+    ${card('📅','Book for the patient','Find a clinic and choose a time','book')}${card('🗓','Appointments','Check and confirm appointments','appts')}${card('🔔','Notifications','Messages, reminders and updates','notes')}${card('❓','Help','Guidance and contact options','help')}`,
+    acts:[['Switch user','s','nav:role']] }),
+  fdone: () => ({ title:'Request saved', body:`<div class="big" style="background:var(--ok)" aria-hidden="true">✓</div><h2 id="ttl" tabindex="-1" style="text-align:center">Request saved</h2><p style="text-align:center">Your booking request is saved. The patient will get a notification and finish the booking in the medical app.</p>`, acts:[['Appointments','p','appts'],['Back to Home','s','nav:home']] }),
+  appts: () => ({ title:'Appointments', body:`<h2>Appointments</h2><ul class="list">${S.appts.map((a, i) => `<li><b>${a.svc}</b><br><span class="small">${a.app}</span> <span class="small">${a.date}</span><br><span>${a.st === 'ok' ? '✓ Confirmed' : '⚠ Pending'}</span>${a.chk ? '<span> ✓ Checked by family</span>' : ''}${S.role === 'family' ? `<button class="btn s" style="margin-top:8px" data-act="chk:${i}">${a.chk ? 'Undo check' : 'Mark as checked'}</button>` : ''}</li>`).join('')}</ul>`, acts:[['Back','s','back']] }),
+  notes: () => ({ title:'Notifications', body:`${S.notes.map((n, i) => `<button id="nt${i}" class="nt${n.read ? '' : ' new'}" data-act="note:${i}">${n.read ? '' : '<span class="small">● New</span>'}<b>${n.t}</b></button>`).join('')}`, acts:[['See appointments','s','appts'],['Back','s','back']] }),
+  note: () => ({ title:'Notifications', body:`<h2>${S.cur.t}</h2><div class="note"><div class="nhead"><span>${S.cur.d}</span><button class="say" id="saytext" data-act="read" data-say="text"></button></div></div>`, acts:[['Done','p','back']] }),
+  help: () => ({ title:'Help', body:`<h2>How can we help?</h2><p>Choose what you need.</p>
+    <div style="display:grid;gap:12px"><button class="btn s" data-act="go:instr">Read the steps again</button><button class="btn s" data-act="msg">Understand a message</button>
+    <button class="btn h" data-act="family">Ask a family member</button><a class="btn s" style="display:grid;place-items:center;text-decoration:none" href="tel:937">Call 937 (Ministry of Health)</a></div>`,
+    acts:[['Back to Home','p','nav:home']] }),
+  settings: () => ({ title:'Settings', body:`<h2>Make Maeen easier to read</h2><label>Text size</label>${seg([['normal','Normal'],['large','Large'],['huge','Huge']], S.size, 'size')}
+    <p class="note">This sentence shows your text size now.</p><label>Language</label>${seg([['en','English'],['ar','العربية']], S.lang, 'lang')}${sw('voice','Voice explanation',S.voice)}${sw('hc','High contrast',S.contrast)}<button class="btn s" data-act="nav:role" style="margin:8px 0">Switch user</button>
+    ${S.saved ? '<p class="err" style="color:var(--ok)" role="status">✓ Saved</p>' : ''}
+    <details><summary>Adaptive UX monitor (for evaluation)</summary><p class="small">Errors: ${S.errs} · Hesitations: ${S.hes} · Contrast: ${S.contrast ? (S.autoHC ? 'auto-on' : 'on') : 'off'} · Simplified UI: ${S.focus ? 'yes' : 'no'}</p>
+    <pre>${esc(LOG.slice(-6).map(e => e.t.slice(11,19) + ' ' + e.screen + ' ' + e.type + ' ' + e.detail).join('\n') || 'No friction events yet.')}</pre>
+    <div class="seg"><button data-act="export">Export log</button><button data-act="reset">Reset demo</button></div></details>`,
+    acts:[['Save','p','save']] })
+};
+
+/* ===== Arabic (RTL) layer: translates the rendered screen ===== */
+const AR = {'Welcome to Maeen':'مرحباً بك في معين','Your guide to easy medical services. We will go one step at a time.':'دليلك للخدمات الطبية بسهولة. سنمشي خطوة بخطوة.','Start':'ابدأ','Maeen':'معين','What do you need today?':'ماذا تحتاج اليوم؟','Book Appointment':'حجز موعد','Find a clinic and choose a time':'اختر عيادة وحدد الوقت','Understand a Message':'فهم رسالة','Understand a message':'فهم رسالة','Get a simple explanation':'احصل على شرح مبسط','Family Support':'دعم العائلة','Ask a trusted person to help':'اطلب مساعدة شخص تثق به','Help':'المساعدة','Guidance and contact options':'إرشادات وطرق التواصل','Select Service':'اختيار الخدمة','Choose a service':'اختر الخدمة','Clinic visit':'زيارة عيادة','Blood test':'فحص دم','Vaccination':'تطعيم','Medical app to use':'التطبيق الطبي المستخدم','Sehhaty':'صحتي','Tawakkalna':'توكلنا','Next':'التالي','Back':'رجوع','Home':'الرئيسية','Settings':'الإعدادات','Instructions':'التعليمات','Before you start':'قبل أن تبدأ','This takes about 5 minutes. Please have these ready:':'يستغرق هذا نحو 5 دقائق. جهّز التالي:','Your full name':'اسمك الكامل','Your National ID':'رقم هويتك الوطنية','2 small steps, then you review everything.':'خطوتان صغيرتان ثم تراجع كل شيء.','Type your full name as it appears on your ID.':'اكتب اسمك الكامل كما في هويتك.','Full name':'الاسم الكامل','Type your name':'اكتب اسمك','Type your 10-digit National ID.':'اكتب رقم هويتك الوطنية (10 أرقام).','National ID':'الهوية الوطنية','Type 10 digits':'اكتب 10 أرقام','10 digits':'10 أرقام','Review':'المراجعة','Check your details':'راجع بياناتك','Is everything correct?':'هل كل شيء صحيح؟','Service':'الخدمة','Medical app':'التطبيق الطبي','Confirm':'تأكيد','Change my details':'تغيير بياناتي','Almost done':'أوشكت على الانتهاء','You are ready!':'أنت جاهز!','Back to Home':'العودة للرئيسية','Try again':'حاول مرة أخرى','Please check your internet connection and try again. Your details are saved.':'تحقق من اتصالك بالإنترنت وحاول مرة أخرى. بياناتك محفوظة.','Your Message':'رسالتك','Message from the clinic':'رسالة من العيادة','Message (you can paste your own)':'الرسالة (يمكنك لصق رسالتك)','Explain in simple words':'اشرح بكلمات بسيطة','Check your connection, try again, or ask a family member.':'تحقق من الاتصال وحاول مرة أخرى أو اطلب مساعدة أحد أفراد العائلة.','Ask a family member':'اطلب مساعدة أحد أفراد العائلة','In Simple Words':'بكلمات بسيطة','What this means':'ماذا يعني هذا','Simplified by Maeen':'بُسِّطت بواسطة معين','Maeen explains messages in simple words. It is not medical advice. If you are not sure, call your clinic.':'يشرح معين الرسائل بكلمات بسيطة. هذا ليس نصيحة طبية. إذا لم تكن متأكداً فاتصل بعيادتك.','Read aloud':'اقرأ بصوت عالٍ','Done':'تم','View original':'عرض الأصل','Hide original':'إخفاء الأصل','Original message':'الرسالة الأصلية','Let family help you?':'هل تسمح لعائلتك بالمساعدة؟','A trusted family member can help with your booking.':'يمكن لأحد أفراد عائلتك الموثوقين مساعدتك في الحجز.','Allow a family member to help':'السماح لأحد أفراد العائلة بالمساعدة','Family member phone':'جوال أحد أفراد العائلة','What they can see':'ما الذي يمكنهم رؤيته','Your booking steps':'خطوات حجزك','You can stop sharing at any time.':'يمكنك إيقاف المشاركة في أي وقت.','Invite':'دعوة','Not now':'ليس الآن','How can we help?':'كيف نساعدك؟','Choose what you need.':'اختر ما تحتاجه.','Read the steps again':'اقرأ الخطوات مرة أخرى','Call 937 (Ministry of Health)':'اتصل 937 (وزارة الصحة)','Make Maeen easier to read':'اجعل معين أسهل في القراءة','Text size':'حجم الخط','Normal':'عادي','Large':'كبير','Huge':'ضخم','This sentence shows your text size now.':'هذه الجملة تعرض حجم الخط الحالي.','Language':'اللغة','Voice explanation':'الشرح الصوتي','High contrast':'تباين عالٍ','On':'مفعّل','Off':'متوقف','Saved':'تم الحفظ','Save':'حفظ','Take your time.':'خذ وقتك.','Turn it off':'إيقافه','High contrast was turned on to help you see.':'تم تفعيل التباين العالي لتسهيل الرؤية.','Adaptive UX monitor (for evaluation)':'مراقب التكيّف (للتقييم)','Export log':'تصدير السجل','Reset demo':'إعادة الضبط','The ID must be 10 digits.':'يجب أن يتكون الرقم من 10 أرقام.','Please type your full name.':'فضلاً اكتب اسمك الكامل.','We could not explain this message.':'تعذّر شرح هذه الرسالة.','Tap the first card to book an appointment.':'اضغط على البطاقة الأولى لحجز موعد.','Pick one option, then press Next.':'اختر خياراً واحداً ثم اضغط التالي.','Take your ID card, then press Start.':'أحضر بطاقة هويتك ثم اضغط ابدأ.','Type your name as on your ID, then press Next.':'اكتب اسمك كما في هويتك ثم اضغط التالي.','Your National ID has 10 numbers. Look at the front of your ID card.':'رقم الهوية الوطنية 10 أرقام. انظر إلى وجه بطاقة الهوية.','If everything is right, press Confirm.':'إذا كان كل شيء صحيحاً اضغط تأكيد.','Press the big button to read this in simple words.':'اضغط الزر الكبير لقراءتها بكلمات بسيطة.','Turn the switch On only if you want help.':'فعّل المفتاح فقط إذا أردت المساعدة.','Tip: your National ID is the 10 numbers on your ID card. Type numbers only, no spaces.':'تلميح: رقم هويتك هو الأرقام العشرة في بطاقتك. اكتب أرقاماً فقط بدون مسافات.','Tip: type your first and last name, like on your ID card.':'تلميح: اكتب اسمك الأول واسم العائلة كما في بطاقتك.','Tip: paste or type the message you received.':'تلميح: الصق الرسالة التي وصلتك أو اكتبها.','Skip to content':'تخطَّ إلى المحتوى','Main':'التنقل الرئيسي'};
+const ARP = [[/^Open (\S+)$/, m => 'افتح ' + (AR[m[1]] || m[1])], [/^We could not open (\S+)$/, m => 'تعذّر فتح ' + (AR[m[1]] || m[1])],
+  [/^Maeen will now open (\S+) so you can.*$/, m => 'سيفتح معين تطبيق ' + (AR[m[1]] || m[1]) + ' الآن لتختار موعداً وتكمل حجزك.'], [/^(\d+) of 10 digits$/, m => m[1] + ' من 10 أرقام'],
+  [/^Step (\d) of 2$/, m => 'الخطوة ' + m[1] + ' من 2'], [/^Step (\d) of 2$/, m => 'الخطوة ' + m[1] + ' من 2']];
+function homeScreen() { return S.role === 'family' ? 'fhome' : 'home'; }
+Object.assign(AR, {'Who is using Maeen?':'من يستخدم معين؟','I am the patient':'أنا المريض','Use Maeen for my own care':'أستخدم معين لنفسي','I am a family member':'أنا أحد أفراد العائلة','Help a person I care for':'أساعد شخصاً أعتني به','Family Login':'دخول أفراد العائلة','Enter your phone number and the 4-digit code the patient shared with you.':'أدخل رقم جوالك والرمز المكوّن من 4 أرقام الذي شاركه المريض معك.','Your phone number':'رقم جوالك','Patient code':'رمز المريض','4 digits':'4 أرقام','Log in':'تسجيل الدخول','Demo code: 1234':'رمز تجريبي: 1234','Family Helper':'مساعد العائلة','Book for the patient':'حجز موعد للمريض','Appointments':'المواعيد','Check and confirm appointments':'راجع المواعيد وتأكد منها','Notifications':'التنبيهات','Messages, reminders and updates':'رسائل وتذكيرات وتحديثات','Switch user':'تغيير المستخدم','Patient full name':'الاسم الكامل للمريض','Kept private by the patient':'يحتفظ به المريض بخصوصية','Request saved':'تم حفظ الطلب','Your booking request is saved. The patient will get a notification and finish the booking in the medical app.':'تم حفظ طلب الحجز. سيصل المريض تنبيه ليكمل الحجز في التطبيق الطبي.','See appointments':'عرض المواعيد','Confirmed':'مؤكد','Pending':'بانتظار التأكيد','Checked by family':'راجعته العائلة','Mark as checked':'تمت المراجعة','Undo check':'إلغاء المراجعة','Appointment reminder':'تذكير بموعد','Blood test, Sun 6 Dec, 9:00 AM':'فحص دم، الأحد 6 ديسمبر، 9:00 ص','Sun 6 Dec, 9:00 AM':'الأحد 6 ديسمبر، 9:00 ص','You have a new message.':'لديك رسالة جديدة.','Understand this message':'افهم هذه الرسالة','Booking request':'طلب حجز','● New':'● جديد','Mark as read':'تمت القراءة','The phone must be 10 digits.':'يجب أن يتكون الجوال من 10 أرقام.','The code must be 4 digits.':'يجب أن يتكون الرمز من 4 أرقام.','This code does not match the patient.':'هذا الرمز لا يطابق رمز المريض.','Tip: check the numbers and try again.':'تلميح: تحقق من الأرقام وحاول مرة أخرى.'});
+ARP.push([/^Helping: (.+)$/, m => 'تساعد: ' + m[1]], [/^Waiting for a time in (\S+)$/, m => 'بانتظار تحديد موعد في ' + (AR[m[1]] || m[1])]);
+Object.assign(AR, {'Stop reading':'إيقاف الصوت','Vaccinations':'التطعيمات','How old are you?':'كم عمرك؟','Under 50':'أقل من 50','50 to 59':'من 50 إلى 59','60 to 64':'من 60 إلى 64','65 or older':'65 فأكثر','Recommended for you':'التطعيمات المناسبة لك','Flu (influenza) vaccine':'تطعيم الإنفلونزا الموسمية','One dose every year.':'جرعة واحدة كل سنة.','Tetanus and diphtheria vaccine':'تطعيم الكزاز والخناق','A booster every 10 years.':'جرعة منشطة كل 10 سنوات.','Shingles vaccine':'تطعيم الحزام الناري','Two doses, 2 to 6 months apart. From age 50.':'جرعتان بينهما 2 إلى 6 أشهر. من عمر 50.','RSV (respiratory virus) vaccine':'تطعيم الفيروس المخلوي التنفسي','From age 60. Ask your doctor how often.':'من عمر 60. اسأل طبيبك كم مرة تأخذه.','Pneumococcal (lung infection) vaccine':'تطعيم المكورات الرئوية (التهاب الرئة)','From age 65, or earlier with a chronic disease.':'من عمر 65، أو قبل ذلك مع مرض مزمن.','General information. Your doctor decides what is right for you.':'معلومات عامة. طبيبك يحدد المناسب لك.','Book a vaccination':'احجز موعد تطعيم','Tap the button with your age.':'اضغط على الزر الذي فيه عمرك.','Tap a message to open it.':'اضغط على الرسالة لفتحها.'});
+function trAr(s) {
+  const core = s.trim(); if (!core) return s;
+  if (core === '‹') return s.replace('‹', '›');
+  const m = core.match(/^([⚠✓✗ℹ]\s*)?([\s\S]*)$/), body = m[2];
+  let out = AR[body]; if (!out) for (const [r, f] of ARP) { const k = body.match(r); if (k) { out = f(k); break; } }
+  return out ? s.replace(body, out) : s;
+}
+function applyLang() {
+  const rtl = S.lang === 'ar'; document.documentElement.lang = S.lang; document.documentElement.dir = rtl ? 'rtl' : 'ltr';
+  if (!rtl) return;
+  const w = document.createTreeWalker($('#app'), NodeFilter.SHOW_TEXT); let n; const list = [];
+  while ((n = w.nextNode())) if (!['TEXTAREA', 'PRE'].includes(n.parentNode.tagName)) list.push(n);
+  list.forEach(n => { n.nodeValue = trAr(n.nodeValue); });
+  $('#app').querySelectorAll('[aria-label],[placeholder]').forEach(e => ['aria-label', 'placeholder'].forEach(a => { if (e.hasAttribute(a)) e.setAttribute(a, trAr(e.getAttribute(a))); }));
+}
+
+/* ===== Voice: reads the WHOLE page (title, all text, then the button names) ===== */
+AR['Read this page'] = 'قراءة الصفحة';
+let talking = null, utter = null;      // which speaker button is playing: 'page' or 'text'
+const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.500 6a8 8 0 0 1 0 12"/></svg>';
+const STP = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+function paint() {
+  document.querySelectorAll('[data-say]').forEach(b => {
+    const on = talking === b.dataset.say, label = on ? 'Stop reading' : b.dataset.say === 'page' ? 'Read this page' : 'Read aloud';
+    b.innerHTML = on ? STP : SPK; b.classList.toggle('on', on); b.setAttribute('aria-label', S.lang === 'ar' ? AR[label] : label);
+  });
+}
+function stopSpeak() { utter = null; talking = null; if ('speechSynthesis' in window) speechSynthesis.cancel(); paint(); }
+function speak(txt, key = 'page') {
+  if (!('speechSynthesis' in window) || !txt) return;
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = /[\u0600-\u06FF]/.test(txt) ? 'ar-SA' : 'en-US';
+  u.onend = u.onerror = () => { if (utter === u) { utter = null; talking = null; paint(); } };
+  utter = u; talking = key; paint(); speechSynthesis.speak(u);
+}
+function pageText() {
+  const t = ($('#ttl') || {}).textContent || '', m = $('#main'), a = document.querySelector('.acts');
+  const btn = a ? (S.lang === 'ar' ? 'الأزرار: ' : 'Buttons: ') + [...a.querySelectorAll('button,a')].map(b => b.textContent.trim()).join(', ') : '';
+  return [t, m && m.innerText, btn].filter(Boolean).join('. ').replace(/[\u2039\u203A\u2139\u2190-\u2BFF\u{1F300}-\u{1FAFF}\uFE0F\u25CF]/gu, ' ').replace(/\s+/g, ' ');
+}
+
+/* Hand-off: official store pages (Android / iOS) or the Ministry of Health page on desktop */
+function handoffUrl(app) {
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), android = /Android/.test(ua);
+  const L = { Sehhaty: { android:'https://play.google.com/store/apps/details?id=com.lean.sehhaty', ios:'https://apps.apple.com/app/id1459266578', web:'https://www.moh.gov.sa/en/eServices/Sehhaty' },
+    Tawakkalna: { android:'https://play.google.com/store/apps/details?id=sa.gov.nic.twkhayat', ios:'https://apps.apple.com/app/id1613539452', web:'https://apps.apple.com/app/id1613539452' } }[app];
+  return android ? L.android : ios ? L.ios : L.web;
+}
+
+/* ===== Actions ===== */
+const ACT = {
+  back: () => { const p = S.hist.pop() || ({ home:'role', fhome:'role', role:'welcome', settings:homeScreen() })[S.screen] || homeScreen(); if (p) { S.screen = p; reset(); } },
+  home: () => nav(homeScreen()), readpage: () => talking === 'page' ? stopSpeak() : speak(pageText()),
+  vax: () => { S.service = 'Vaccination'; go('vax'); }, bookvax: () => go('instr'),
+  book: () => { if (S.role === 'family' && !S.name) S.name = S.patient; go('service'); }, msg: () => go('msg'), notes: () => go('notes'), appts: () => go('appts'),
+  flog: () => { if (!/^\d{10}$/.test(S.fphone)) return fail('fphone', 'The phone must be 10 digits.'); if (!/^\d{4}$/.test(S.fcode)) return fail('fcode', 'The code must be 4 digits.'); if (S.fcode !== '1234') return fail('fcode', 'This code does not match the patient.'); S.role = 'family'; log('family_login', 'ok'); nav('fhome'); },
+  confirm: () => { S.appts.push({ svc:S.service, app:S.app, date:'Waiting for a time in ' + S.app, st:'wait', chk:false }); S.notes.unshift({ t:'Booking request', d:S.service + ' · ' + S.app, read:false }); log('booking_saved', S.role); go(S.role === 'family' ? 'fdone' : 'done'); }, family: () => go('family'), help: () => go('help'),
+  nextName: () => { S.name = S.name.trim(); S.name ? go(S.role === 'family' ? 'review' : 'id') : fail('name', 'Please type your full name.'); },
+  nextId: () => /^\d{10}$/.test(S.id) ? go('review') : fail('id', 'The ID must be 10 digits.'),
+  explain: () => { if (!S.msg.trim()) return fail('msg', 'We could not explain this message.'); S.simple = (S.lang === 'ar' && S.msg === SAMPLE) ? 'تم حجز موعدك (رقم 48213). لا تأكل ولا تشرب لمدة 8 ساعات قبل فحص الدم. فضلاً أحضر هويتك.' : simplify(S.msg); S.showOrig = false; log('ai_explain', 'ok'); go('simple'); },
+  orig: () => { S.showOrig = !S.showOrig; render(); },
+  read: () => talking === 'text' ? stopSpeak() : speak(S.screen === 'note' ? (S.lang === 'ar' ? trAr(S.cur.d) : S.cur.d) : S.simple, 'text'),
+  open: () => { if (!navigator.onLine) { log('handoff_failed', 'offline'); return go('fail'); } log('handoff', S.app); window.open(handoffUrl(S.app), '_blank', 'noopener'); },
+  fam: () => { S.fam = !S.fam; render(); },
+  invite: () => { log('family_invite', 'with consent'); say('Invitation sent.'); go('home'); },
+  voice: () => { S.voice = !S.voice; S.saved = false; render(); },
+  hc: () => { S.contrast = !S.contrast; if (!S.contrast) S.noAuto = true; S.autoHC = false; render(); },
+  hcoff: () => { S.contrast = false; S.noAuto = true; S.autoHC = false; log('contrast_undo', 'user'); render(); },
+  save: () => { S.saved = true; render(); say('Saved'); },
+  export: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(LOG, null, 2)], { type:'application/json' })); a.download = 'maeen-friction-log.json'; a.click(); },
+  reset: () => { LOG.length = 0; try { localStorage.removeItem('maeenLog'); } catch (_) {} Object.assign(S, { errs:0, screenErrs:0, hes:0, hesHere:false, focus:false, contrast:false, autoHC:false, noAuto:false, tip:'' }); render(); }
+};
+function reset() { stopSpeak(); S.screenErrs = 0; S.hesHere = false; S.focus = false; S.tip = ''; S.nameErr = S.idErr = S.msgErr = S.fphoneErr = S.fcodeErr = ''; S.saved = false; S.moved = true; render(); arm(); }
+function go(s) { S.hist.push(S.screen); S.screen = s; reset(); }
+function nav(s) { S.hist = []; S.screen = s; reset(); }
+
+/* ===== Render ===== */
+function render() {
+  const fid = document.activeElement && document.activeElement.id;
+  document.documentElement.style.setProperty('--fs', SIZES[S.size] + 'px');
+  document.body.classList.toggle('hc', S.contrast); document.body.classList.toggle('focus', S.focus);
+  const v = VIEWS[S.screen](), cur = S.screen === 'fhome' ? 'home' : ['home','settings'].includes(S.screen) ? S.screen : ['service','vax','instr','name','id','review','done','fdone'].includes(S.screen) ? 'book' : '';
+  const hint = (S.hesHere && HELP[S.screen] ? `<div class="note amber" role="status"><b>Take your time.</b> ${HELP[S.screen]}</div>` : '') + (S.tip ? `<div class="note amber" role="status">${S.tip}</div>` : '')
+    + (S.autoHC ? `<div class="note" role="status">High contrast was turned on to help you see. <button class="btn s" style="margin-top:8px" data-act="hcoff">Turn it off</button></div>` : '');
+  $('#app').innerHTML = (v.nohead ? '' : `<header><button class="ib" data-act="back" aria-label="Back">‹</button><h1 id="ttl" tabindex="-1">${v.title}</h1><span><button class="ib" data-act="readpage" data-say="page"></button><button class="ib" data-act="home" aria-label="Home">⌂</button></span></header>`)
+    + `<main id="main">${v.step ? `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="2" aria-valuenow="${v.step}" aria-label="Step ${v.step} of 2"><i style="width:${v.step * 50}%"></i></div>` : ''}${hint}${v.body}</main>`
+    + `<div class="acts">${(v.acts || []).map(a => `<button class="btn ${a[1]}${a[1]==='p' && S.hesHere ? ' pulse' : ''}" data-act="${a[2]}" ${a[3] ? 'disabled' : ''}>${a[0]}</button>`).join('')}</div>`
+    + (v.nonav ? '' : `<nav class="nonessential" aria-label="Main">${[['home','⌂','Home'],['book','📅','Book Appointment'],['settings','⚙','Settings']].map(([k, i, l]) => `<button data-act="${k === 'book' ? 'book' : 'nav:' + k}" ${cur===k?'aria-current="page"':''}><span aria-hidden="true">${i}</span><br>${l}</button>`).join('')}</nav>`);
+  applyLang(); paint();
+  if (S.moved) { S.moved = false; const t = $('#ttl'); if (t) t.focus(); if (S.voice) speak(pageText()); }
+  else if (fid) { const el = document.getElementById(fid); if (el) el.focus(); }
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const [a, p] = b.dataset.act.split(':');
+  if (a === 'nav') nav(p === 'home' ? homeScreen() : p); else if (a === 'go') go(p);
+  else if (a === 'r') { S.role = p; if (p === 'family') go('flogin'); else nav('home'); }
+  else if (a === 'chk') { S.appts[+p].chk = !S.appts[+p].chk; render(); } else if (a === 'note') { const n = S.notes[+p]; n.read = true; if (n.msg) { S.msg = SAMPLE; ACT.explain(); } else { S.cur = n; go('note'); } }
+  else if (a === 'age') { S.age = p; render(); }
+  else if (a === 'svc') { S.service = p; render(); } else if (a === 'app') { S.app = p; render(); }
+  else if (a === 'size') { S.size = p; S.saved = false; render(); } else if (a === 'lang') { S.lang = p; S.simple = ''; render(); } else if (ACT[a]) ACT[a]();
+});
+document.addEventListener('input', e => {
+  const k = e.target.dataset.in; if (!k) return;
+  if (['id', 'phone', 'fphone', 'fcode'].includes(k)) e.target.value = e.target.value.replace(/\D/g, '').slice(0, k === 'fcode' ? 4 : 10);
+  S[k] = e.target.value;
+  if (k === 'id') { const c = $('#cnt'); if (c) c.textContent = S.id.length + ' of 10 digits'; }
+  if (k === 'phone') { const b = document.querySelector('[data-act=invite]'); if (b) b.disabled = !(S.fam && /^\d{10}$/.test(S.phone)); }
+});
+render(); arm();
+</script>
+</body>
+</html>
